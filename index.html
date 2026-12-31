@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akım Trafosu (AT) Koruma Çekirdeği Hesaplayıcısı | IEC 61869-2</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEMING (Dark Engineering Default + Optional Light Mode)
+       ========================================================================== */
+    :root {
+      --bg-app: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #172033;
+      --bg-input: #0f172a;
+      --bg-hover: #1e293b;
+      --border: #25334d;
+      --border-strong: #334155;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --accent-cyan: #06b6d4;
+      --accent-cyan-soft: rgba(6, 182, 212, 0.14);
+      --accent-emerald: #10b981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+      --accent-amber: #f59e0b;
+      --accent-amber-soft: rgba(245, 158, 11, 0.15);
+      --accent-rose: #f43f5e;
+      --accent-rose-soft: rgba(244, 63, 94, 0.15);
+      --accent-violet: #8b5cf6;
+
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-card: #f8fafc;
+      --bg-input: #ffffff;
+      --bg-hover: #e2e8f0;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+
+      --accent-cyan: #0284c7;
+      --accent-cyan-soft: rgba(2, 132, 199, 0.12);
+      --accent-emerald: #059669;
+      --accent-emerald-soft: rgba(5, 150, 105, 0.12);
+      --accent-amber: #d97706;
+      --accent-amber-soft: rgba(217, 119, 6, 0.12);
+      --accent-rose: #e11d48;
+      --accent-rose-soft: rgba(225, 29, 72, 0.12);
+      --accent-violet: #7c3aed;
+
+      --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    /* ==========================================================================
+       RESET & BASE STYLES
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* ==========================================================================
+       LAYOUT & HEADER
+       ========================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--accent-cyan), #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      min-height: 36px;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      color: #0b1120;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      background: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+    }
+
+    [data-theme="light"] .btn-primary {
+      color: #ffffff;
+    }
+
+    .main-container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 20px 40px;
+      display: grid;
+      grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .main-container {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+    }
+
+    /* ==========================================================================
+       PANELS & CARDS
+       ========================================================================== */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 14px 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-cyan);
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-cyan { background: var(--accent-cyan-soft); color: var(--accent-cyan); }
+    .badge-emerald { background: var(--accent-emerald-soft); color: var(--accent-emerald); }
+    .badge-amber { background: var(--accent-amber-soft); color: var(--accent-amber); }
+    .badge-rose { background: var(--accent-rose-soft); color: var(--accent-rose); }
+
+    /* ==========================================================================
+       PRESETS
+       ========================================================================== */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .preset-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-cyan);
+      background: var(--bg-hover);
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent-cyan);
+      background: var(--accent-cyan-soft);
+    }
+
+    .preset-title {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--text-main);
+    }
+
+    .preset-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       FORM CONTROLS
+       ========================================================================== */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .form-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .form-hint {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .input-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="number"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease;
+      min-height: 38px;
+    }
+
+    input[type="number"] {
+      font-family: var(--font-mono);
+      padding-right: 42px;
+    }
+
+    input[type="number"]:focus, select:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid var(--bg-panel);
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.3);
+      cursor: pointer;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      min-height: 30px;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--text-main);
+    }
+
+    .pill-btn.active {
+      background: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      color: #0b1120;
+    }
+
+    [data-theme="light"] .pill-btn.active {
+      color: #ffffff;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .segmented .pill-btn {
+      text-align: center;
+      padding: 8px;
+      font-size: 0.8rem;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ==========================================================================
+       KPI CARDS & STATUS BANNERS
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 1280px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent-cyan);
+    }
+
+    .kpi-card.status-ok::before { background: var(--accent-emerald); }
+    .kpi-card.status-warn::before { background: var(--accent-amber); }
+    .kpi-card.status-fail::before { background: var(--accent-rose); }
+
+    .kpi-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--text-main);
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Info Banner (5A vs 1A) */
+    .info-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--accent-cyan-soft);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      font-size: 0.82rem;
+      color: var(--text-main);
+    }
+
+    .info-banner svg {
+      flex-shrink: 0;
+      color: var(--accent-cyan);
+      margin-top: 2px;
+    }
+
+    /* Status Verification Card */
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .status-box {
+      border-radius: var(--radius-md);
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .status-box.ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: var(--accent-emerald-soft);
+    }
+
+    .status-box.warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: var(--accent-amber-soft);
+    }
+
+    .status-box.fail {
+      border-color: rgba(244, 63, 94, 0.5);
+      background: var(--accent-rose-soft);
+    }
+
+    .status-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .status-title {
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
+    .status-desc {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-main);
+      opacity: 0.92;
+    }
+
+    /* ==========================================================================
+       CHARTS & VISUALIZATIONS
+       ========================================================================== */
+    .chart-container {
+      position: relative;
+      width: 100%;
+    }
+
+    .svg-chart {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent-cyan);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.76rem;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 20;
+      min-width: 165px;
+    }
+
+    .charts-two-col {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .charts-two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Stacked Burden Bar */
+    .burden-bar-wrap {
+      position: relative;
+      margin: 18px 0 12px;
+    }
+
+    .burden-track {
+      height: 28px;
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .burden-seg {
+      height: 100%;
+      transition: width 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #fff;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .sn-marker {
+      position: absolute;
+      top: -8px;
+      bottom: -8px;
+      width: 2px;
+      background: var(--accent-rose);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .sn-marker-label {
+      position: absolute;
+      top: -20px;
+      transform: translateX(-50%);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent-rose);
+      white-space: nowrap;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.76rem;
+    }
+
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       FORMULA BREAKDOWN TABLE
+       ========================================================================== */
+    details.formula-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+
+    details.formula-details summary {
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-main);
+    }
+
+    details.formula-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .formula-table-wrap {
+      overflow-x: auto;
+      border-top: 1px solid var(--border);
+    }
+
+    table.formula-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    table.formula-table th,
+    table.formula-table td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.formula-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+      background: var(--bg-panel);
+    }
+
+    table.formula-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* ==========================================================================
+       TOAST NOTIFICATION
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--accent-emerald);
+      border-left: 4px solid var(--accent-emerald);
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.84rem;
+      font-weight: 600;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="12" r="5"></circle>
+            <circle cx="15" cy="12" r="5"></circle>
+            <path d="M12 7v10"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Akım Trafosu Koruma Çekirdeği Hesaplayıcısı</h1>
+          <p class="brand-sub">IEC 61869-2 &bull; Efektif ALF (ALF'), Doyma Akımı ve Diz Noktası Gerilimi Analizi</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="btnCopyReport">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Hesaplama Özetini Kopyala
+        </button>
+        <button type="button" class="btn" id="btnReset">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          Sıfırla
+        </button>
+        <button type="button" class="btn" id="btnTheme" title="Açık / Koyu Tema Değiştir">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Açık Tema</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN TWO-COLUMN LAYOUT -->
+  <main class="main-container">
+    <!-- LEFT PANEL: PRESETS & INPUTS -->
+    <aside class="panel-stack">
+      <!-- Hazır Şablonlar -->
+      <section class="panel">
+        <h2 class="section-title">
+          <span>Hazır Şablonlar</span>
+          <span class="badge badge-cyan">Tek Tık</span>
+        </h2>
+        <div class="presets-grid" id="presetsContainer">
+          <button type="button" class="preset-btn active" data-preset="p600_5">
+            <span class="preset-title mono">600/5 A &ndash; 15 VA &ndash; 5P10</span>
+            <span class="preset-meta">4 mm², 25 m, Rct=0.20 Ω, Ik=10 kA, X/R=10</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="p1200_5">
+            <span class="preset-title mono">1200/5 A &ndash; 30 VA &ndash; 5P20</span>
+            <span class="preset-meta">6 mm², 60 m, Rct=0.35 Ω, Ik=20 kA, X/R=12</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="p1200_1">
+            <span class="preset-title mono">1200/1 A &ndash; 15 VA &ndash; 5P20</span>
+            <span class="preset-meta">2.5 mm², 150 m, Rct=4.5 Ω, Ik=25 kA, X/R=15 (1 A avantajı)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 1. Akım Trafosu Etiket Verileri -->
+      <section class="panel">
+        <h2 class="section-title">
+          <span>1. Akım Trafosu Etiket Verileri</span>
+          <span class="badge badge-cyan mono" id="badgeRatio">Kn = 120</span>
+        </h2>
+
+        <!-- Ipn -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="inputIpn">Primer Nominal Akım (I<sub>pn</sub>)</label>
+            <span class="form-hint">Sürekli çalışma</span>
+          </div>
+          <div class="input-wrap">
+            <input type="number" id="inputIpn" min="10" max="10000" step="10" value="600" />
+            <span class="input-unit">A</span>
+          </div>
+          <div class="pill-group" id="ipnPills">
+            <button type="button" class="pill-btn" data-val="200">200</button>
+            <button type="button" class="pill-btn" data-val="400">400</button>
+            <button type="button" class="pill-btn active" data-val="600">600</button>
+            <button type="button" class="pill-btn" data-val="800">800</button>
+            <button type="button" class="pill-btn" data-val="1200">1200</button>
+            <button type="button" class="pill-btn" data-val="2000">2000</button>
+          </div>
+        </div>
+
+        <!-- Isn -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label">Sekonder Nominal Akım (I<sub>sn</sub>)</label>
+            <span class="form-hint">5 A veya 1 A</span>
+          </div>
+          <div class="segmented" id="isnSelector">
+            <button type="button" class="pill-btn active" data-val="5">5 A Sekonder</button>
+            <button type="button" class="pill-btn" data-val="1">1 A Sekonder</button>
+          </div>
+        </div>
+
+        <!-- Koruma Sınıfı / ALF -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="selectClass">Koruma Sınıfı / Nominal ALF</label>
+            <span class="form-hint">IEC 61869-2</span>
+          </div>
+          <div class="two-col">
+            <select id="selectClass">
+              <option value="5P10" selected>5P10 (ALF=10)</option>
+              <option value="5P20">5P20 (ALF=20)</option>
+              <option value="10P10">10P10 (ALF=10)</option>
+              <option value="10P20">10P20 (ALF=20)</option>
+              <option value="5P30">5P30 (ALF=30)</option>
+              <option value="CUSTOM">Özel ALF</option>
+            </select>
+            <div class="input-wrap">
+              <input type="number" id="inputAlf" min="1" max="100" step="1" value="10" />
+              <span class="input-unit">ALF</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nominal Güç Sn -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="inputSn">Nominal Güç / Yük (S<sub>n</sub>)</label>
+            <span class="form-hint mono" id="hintRbn">Rbn = 0.60 Ω</span>
+          </div>
+          <div class="input-wrap">
+            <input type="number" id="inputSn" min="1" max="200" step="1" value="15" />
+            <span class="input-unit">VA</span>
+          </div>
+          <input type="range" id="rangeSn" min="2.5" max="60" step="2.5" value="15" />
+          <div class="pill-group" id="snPills">
+            <button type="button" class="pill-btn" data-val="5">5 VA</button>
+            <button type="button" class="pill-btn" data-val="10">10 VA</button>
+            <button type="button" class="pill-btn active" data-val="15">15 VA</button>
+            <button type="button" class="pill-btn" data-val="30">30 VA</button>
+            <button type="button" class="pill-btn" data-val="50">50 VA</button>
+          </div>
+        </div>
+
+        <!-- İç Direnç Rct -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="inputRct">Sekonder Sargı İç Direnci (R<sub>ct</sub>)</label>
+            <span class="form-hint mono" id="hintSct">Sct = 5.00 VA</span>
+          </div>
+          <div class="input-wrap">
+            <input type="number" id="inputRct" min="0.01" max="30" step="0.01" value="0.20" />
+            <span class="input-unit">Ω</span>
+          </div>
+          <input type="range" id="rangeRct" min="0.05" max="10" step="0.05" value="0.20" />
+        </div>
+      </section>
+
+      <!-- 2. Sekonder Devre ve Kablo Parametreleri -->
+      <section class="panel">
+        <h2 class="section-title">
+          <span>2. Sekonder Devre ve Kablo</span>
+          <span class="badge badge-cyan mono" id="badgeCableVa">Skablo = 5.56 VA</span>
+        </h2>
+
+        <!-- Kablo Kesiti -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label">Kablo Kesiti (A)</label>
+            <span class="form-hint">Standart kesitler</span>
+          </div>
+          <div class="pill-group" id="areaPills">
+            <button type="button" class="pill-btn" data-val="1.5">1.5 mm²</button>
+            <button type="button" class="pill-btn" data-val="2.5">2.5 mm²</button>
+            <button type="button" class="pill-btn active" data-val="4">4 mm²</button>
+            <button type="button" class="pill-btn" data-val="6">6 mm²</button>
+            <button type="button" class="pill-btn" data-val="10">10 mm²</button>
+            <button type="button" class="pill-btn" data-val="16">16 mm²</button>
+          </div>
+        </div>
+
+        <!-- Kablo Mesafesi -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="inputDist">Kablo Mesafesi (L, tek yön)</label>
+            <span class="form-hint mono" id="hintRcable">Rkablo = 0.223 Ω</span>
+          </div>
+          <div class="input-wrap">
+            <input type="number" id="inputDist" min="1" max="1000" step="1" value="25" />
+            <span class="input-unit">m</span>
+          </div>
+          <input type="range" id="rangeDist" min="1" max="500" step="1" value="25" />
+        </div>
+
+        <!-- Döngü Katsayısı -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label">Devre Döngü Katsayısı (k)</label>
+            <span class="form-hint">Arıza dönüş yolu</span>
+          </div>
+          <div class="segmented" id="loopSelector">
+            <button type="button" class="pill-btn active" data-val="2">Faz-Toprak (2×L)</button>
+            <button type="button" class="pill-btn" data-val="1">Dengeli 3-Faz (1×L)</button>
+          </div>
+        </div>
+
+        <!-- İletken Tipi -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="selectRho">İletken Tipi ve Sıcaklık</label>
+          </div>
+          <select id="selectRho">
+            <option value="0.0178" selected>Bakır 20°C (&rho; = 0.0178 &Omega;&middot;mm²/m)</option>
+            <option value="0.0217">Bakır 75°C (&rho; = 0.0217 &Omega;&middot;mm²/m)</option>
+            <option value="0.0282">Alüminyum 20°C (&rho; = 0.0282 &Omega;&middot;mm²/m)</option>
+          </select>
+        </div>
+
+        <!-- Röle ve Kontak -->
+        <div class="two-col">
+          <div class="form-group">
+            <div class="form-label-row">
+              <label class="form-label" for="inputSrelay">Röle Yükü (S<sub>röle</sub>)</label>
+            </div>
+            <div class="input-wrap">
+              <input type="number" id="inputSrelay" min="0" max="50" step="0.1" value="0.5" />
+              <span class="input-unit">VA</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <div class="form-label-row">
+              <label class="form-label" for="inputRcontact">Kontak Direnci</label>
+            </div>
+            <div class="input-wrap">
+              <input type="number" id="inputRcontact" min="0" max="5" step="0.01" value="0.00" />
+              <span class="input-unit">Ω</span>
+            </div>
+            <div class="form-hint" style="margin-top:3px;">İpucu: Tipik klemens ~0.05 Ω</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Şebeke Arıza Doğrulama -->
+      <section class="panel">
+        <h2 class="section-title">
+          <span>3. Şebeke Arıza Doğrulama</span>
+          <span class="badge badge-amber">Kısa Devre</span>
+        </h2>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="inputIk">Maks. Kısa Devre Akımı (I<sub>k,max</sub>)</label>
+            <span class="form-hint">Simetrik RMS</span>
+          </div>
+          <div class="input-wrap">
+            <input type="number" id="inputIk" min="0.5" max="100" step="0.5" value="10" />
+            <span class="input-unit">kA</span>
+          </div>
+          <input type="range" id="rangeIk" min="1" max="50" step="0.5" value="10" />
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="inputXR">Sistem X/R Oranı</label>
+            <span class="form-hint">DC bileşen etkisi</span>
+          </div>
+          <div class="input-wrap">
+            <input type="number" id="inputXR" min="1" max="50" step="1" value="10" />
+            <span class="input-unit">X/R</span>
+          </div>
+          <input type="range" id="rangeXR" min="1" max="30" step="1" value="10" />
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT PANEL: LIVE RESULTS, STATUS, CHARTS & FORMULAS -->
+    <div class="panel-stack">
+      <!-- 4 Ana KPI Kartı -->
+      <section class="kpi-grid">
+        <div class="kpi-card" id="kpiAlfCard">
+          <div class="kpi-label">Efektif ALF (ALF')</div>
+          <div class="kpi-value mono" id="kpiAlfVal">18.08</div>
+          <div class="kpi-sub" id="kpiAlfSub">Nominal ALF'nin 1.81 katı</div>
+        </div>
+
+        <div class="kpi-card" id="kpiIdoymaCard">
+          <div class="kpi-label">Doyma Akımı (I<sub>doyma</sub>)</div>
+          <div class="kpi-value mono" id="kpiIdoymaVal">10.85 kA</div>
+          <div class="kpi-sub mono" id="kpiIdoymaSub">Sekonder: 90.4 A</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Doğruluk EMK &amp; Diz Noktası</div>
+          <div class="kpi-value mono" id="kpiEalVal">40.0 V</div>
+          <div class="kpi-sub mono" id="kpiVkSub">Tahmini Vk ≈ 34.0 V (0.85×Eal)</div>
+        </div>
+
+        <div class="kpi-card" id="kpiBurdenCard">
+          <div class="kpi-label">Toplam Gerçek Yük (S<sub>gerçek</sub>)</div>
+          <div class="kpi-value mono" id="kpiBurdenVal">6.06 VA</div>
+          <div class="kpi-sub mono" id="kpiBurdenSub">0.243 Ω (%40.4 Sn)</div>
+        </div>
+      </section>
+
+      <!-- 5 A vs 1 A Dinamik İpucu Bandı -->
+      <div class="info-banner" id="banner5vs1">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <div id="banner5vs1Text"></div>
+      </div>
+
+      <!-- Kısa Devre & Doyma Durum Kartı -->
+      <section class="panel">
+        <h2 class="section-title">
+          <span>Kısa Devre &amp; Doyma Doğrulama</span>
+          <span class="badge mono" id="badgeSafetyFactor">Güvenlik Katsayısı: 1.08×</span>
+        </h2>
+        <div class="status-grid">
+          <div class="status-box ok" id="boxSteady">
+            <div class="status-header">
+              <span class="status-title">Simetrik Kararlı Hal (AC)</span>
+              <span class="badge badge-emerald" id="badgeSteady">DOYMA YOK</span>
+            </div>
+            <p class="status-desc" id="descSteady"></p>
+          </div>
+
+          <div class="status-box warn" id="boxTransient">
+            <div class="status-header">
+              <span class="status-title">Asimetrik Geçici Hal (DC Bileşen)</span>
+              <span class="badge badge-amber" id="badgeTransient">GEÇİCİ DOYMA RİSKİ</span>
+            </div>
+            <p class="status-desc" id="descTransient"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grafik 1: Kablo Mesafesine Göre Doyma Akımı Eğrisi -->
+      <section class="panel">
+        <h2 class="section-title">
+          <span>Kablo Mesafesine Göre Doyma Akımı (I<sub>doyma</sub>) Eğrisi</span>
+          <span class="form-hint">Mesafeyi değiştirmek için grafiğe tıklayın</span>
+        </h2>
+        <div class="chart-container" id="distChartContainer">
+          <svg id="distChartSvg" class="svg-chart" viewBox="0 0 760 270" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="chart-tooltip" id="distTooltip"></div>
+        </div>
+      </section>
+
+      <!-- Grafik 2 & Grafik 3 Yan Yana -->
+      <section class="charts-two-col">
+        <!-- Grafik 2: Sekonder Yük Dağılımı -->
+        <div class="panel">
+          <h2 class="section-title">
+            <span>Sekonder Yük Dağılımı (VA)</span>
+            <span class="badge badge-cyan mono" id="badgeTotalVa">Toplam: 11.06 VA</span>
+          </h2>
+          <div class="burden-bar-wrap">
+            <div class="sn-marker" id="snMarker" style="left: 60%;">
+              <span class="sn-marker-label mono" id="snMarkerLabel">Sn + Sct</span>
+            </div>
+            <div class="burden-track" id="burdenTrack"></div>
+          </div>
+          <div class="legend-grid" id="burdenLegend"></div>
+        </div>
+
+        <!-- Grafik 3: Sekonder Akım Dalga Şekli Önizlemesi -->
+        <div class="panel">
+          <h2 class="section-title">
+            <span>Sekonder Akım Dalga Şekli</span>
+            <span class="badge badge-emerald" id="badgeWave">Temiz Sinüs</span>
+          </h2>
+          <svg id="waveChartSvg" class="svg-chart" viewBox="0 0 400 175" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="form-hint" id="waveCaption" style="margin-top:6px;"></div>
+        </div>
+      </section>
+
+      <!-- Adım Adım Hesaplama Dökümü -->
+      <details class="formula-details" open>
+        <summary>
+          <span>Adım Adım IEC 61869-2 Hesaplama Dökümü</span>
+          <span class="badge badge-cyan">Canlı Formüller</span>
+        </summary>
+        <div class="formula-table-wrap">
+          <table class="formula-table">
+            <thead>
+              <tr>
+                <th>Parametre</th>
+                <th>Formül</th>
+                <th>Yerine Konulan Değerler</th>
+                <th>Sonuç</th>
+              </tr>
+            </thead>
+            <tbody id="formulaTableBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">Hesaplama özeti panoya kopyalandı!</div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * IEC 61869-2 AKIM TRAFOSU KORUMA ÇEKİRDEĞİ HESAPLAYICISI
+     * Saf Vanilla JavaScript - Harici kütüphane bağımlılığı yok.
+     * ==========================================================================
+     */
+    (function () {
+      "use strict";
+
+      // Hazır mühendislik şablonları
+      const PRESETS = {
+        p600_5: {
+          ipn: 600, isn: 5, cls: "5P10", alf: 10, sn: 15, rct: 0.20,
+          area: 4, dist: 25, loop: 2, rho: 0.0178, srelay: 0.5, rcontact: 0.00,
+          ik: 10, xr: 10
+        },
+        p1200_5: {
+          ipn: 1200, isn: 5, cls: "5P20", alf: 20, sn: 30, rct: 0.35,
+          area: 6, dist: 60, loop: 2, rho: 0.0178, srelay: 0.5, rcontact: 0.00,
+          ik: 20, xr: 12
+        },
+        p1200_1: {
+          ipn: 1200, isn: 1, cls: "5P20", alf: 20, sn: 15, rct: 4.50,
+          area: 2.5, dist: 150, loop: 2, rho: 0.0178, srelay: 0.2, rcontact: 0.00,
+          ik: 25, xr: 15
+        }
+      };
+
+      // Uygulama durumu (State)
+      let state = { ...PRESETS.p600_5 };
+      let lastCalc = null;
+      let chartMeta = { maxDist: 250, padL: 54, padR: 20, padT: 20, padB: 36, w: 760, h: 270, maxY: 20 };
+
+      // DOM Referansları
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        inputIpn: $("inputIpn"),
+        ipnPills: $("ipnPills"),
+        isnSelector: $("isnSelector"),
+        selectClass: $("selectClass"),
+        inputAlf: $("inputAlf"),
+        inputSn: $("inputSn"),
+        rangeSn: $("rangeSn"),
+        snPills: $("snPills"),
+        inputRct: $("inputRct"),
+        rangeRct: $("rangeRct"),
+        areaPills: $("areaPills"),
+        inputDist: $("inputDist"),
+        rangeDist: $("rangeDist"),
+        loopSelector: $("loopSelector"),
+        selectRho: $("selectRho"),
+        inputSrelay: $("inputSrelay"),
+        inputRcontact: $("inputRcontact"),
+        inputIk: $("inputIk"),
+        rangeIk: $("rangeIk"),
+        inputXR: $("inputXR"),
+        rangeXR: $("rangeXR"),
+        presetsContainer: $("presetsContainer"),
+        btnCopyReport: $("btnCopyReport"),
+        btnReset: $("btnReset"),
+        btnTheme: $("btnTheme"),
+        themeIcon: $("themeIcon"),
+        themeLabel: $("themeLabel"),
+        toast: $("toast")
+      };
+
+      // Sayı formatlama yardımcısı
+      function fmt(val, dec = 2) {
+        if (!isFinite(val)) return "—";
+        return Number(val).toFixed(dec);
+      }
+
+      // Toast mesajı göster
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+      }
+
+      // ========================================================================
+      // HESAPLAMA MOTORU (IEC 61869-2)
+      // ========================================================================
+      function compute(s) {
+        const ipn = Math.max(1, Number(s.ipn) || 600);
+        const isn = Number(s.isn) === 1 ? 1 : 5;
+        const alf = Math.max(1, Number(s.alf) || 10);
+        const sn = Math.max(0.1, Number(s.sn) || 15);
+        const rct = Math.max(0, Number(s.rct) || 0);
+        const area = Math.max(0.5, Number(s.area) || 4);
+        const dist = Math.max(0, Number(s.dist) || 0);
+        const loop = Number(s.loop) === 1 ? 1 : 2;
+        const rho = Number(s.rho) || 0.0178;
+        const srelay = Math.max(0, Number(s.srelay) || 0);
+        const rcontact = Math.max(0, Number(s.rcontact) || 0);
+        const ik = Math.max(0.1, Number(s.ik) || 10);
+        const xr = Math.max(0, Number(s.xr) || 10);
+
+        const isn2 = isn * isn;
+        const kn = ipn / isn;
+        const rbn = sn / isn2;
+        const sct = isn2 * rct;
+
+        const rcable = (loop * rho * dist) / area;
+        const scable = isn2 * rcable;
+
+        const rrelay = srelay / isn2;
+        const scontact = isn2 * rcontact;
+
+        const ractual = rcable + rrelay + rcontact;
+        const sactual = isn2 * ractual;
+
+        // Efektif ALF
+        const denom = sactual + sct;
+        const alfEff = denom > 0 ? alf * ((sn + sct) / denom) : alf;
+
+        // Doyma Akımları
+        const idoymaP_A = alfEff * ipn;
+        const idoymaP_kA = idoymaP_A / 1000;
+        const idoymaS_A = alfEff * isn;
+
+        // Doğruluk Sınırı EMK ve Tahmini Diz Noktası
+        const eal = alf * isn * (rbn + rct);
+        const vk = 0.85 * eal;
+
+        // Arıza Anı Gerekli EMK (Kararlı Hal ve Tam Asimetrik Geçici Hal)
+        const ikSec = (ik * 1000) / kn;
+        const ereqSS = ikSec * (ractual + rct);
+        const ereqTR = ereqSS * (1 + xr);
+
+        // Güvenlik katsayısı
+        const safetyFactor = idoymaP_kA / ik;
+
+        return {
+          ipn, isn, alf, sn, rct, area, dist, loop, rho, srelay, rcontact, ik, xr,
+          kn, rbn, sct, rcable, scable, rrelay, scontact, ractual, sactual,
+          alfEff, idoymaP_A, idoymaP_kA, idoymaS_A, eal, vk, ikSec, ereqSS, ereqTR, safetyFactor
+        };
+      }
+
+      // ========================================================================
+      // ARAYÜZ GÜNCELLEME (REAL-TIME RENDER)
+      // ========================================================================
+      function updateUI() {
+        const c = compute(state);
+        lastCalc = c;
+
+        // Sol panel yardımcı rozetleri
+        $("badgeRatio").textContent = `Kn = ${fmt(c.kn, 0)}`;
+        $("hintRbn").textContent = `Rbn = ${fmt(c.rbn, 2)} Ω`;
+        $("hintSct").textContent = `Sct = ${fmt(c.sct, 2)} VA`;
+        $("badgeCableVa").textContent = `Skablo = ${fmt(c.scable, 2)} VA`;
+        $("hintRcable").textContent = `Rkablo = ${fmt(c.rcable, 3)} Ω`;
+
+        // 1. KPI: Efektif ALF
+        const alfRatio = c.alfEff / c.alf;
+        $("kpiAlfVal").textContent = fmt(c.alfEff, 2);
+        $("kpiAlfSub").innerHTML = `Nominal ALF (${c.alf}) &rarr; <strong>${fmt(alfRatio, 2)}×</strong> (${c.sactual > c.sn ? "Nominal yük aşıldı!" : "Nominal yük altında"})`;
+        const kpiAlfCard = $("kpiAlfCard");
+        kpiAlfCard.className = "kpi-card " + (c.sactual > c.sn ? "status-warn" : "status-ok");
+
+        // 2. KPI: Doyma Akımı
+        $("kpiIdoymaVal").textContent = `${fmt(c.idoymaP_kA, 2)} kA`;
+        $("kpiIdoymaSub").textContent = `${Math.round(c.idoymaP_A).toLocaleString("tr-TR")} A (Primer) | ${fmt(c.idoymaS_A, 1)} A (Sek.)`;
+        const kpiIdoymaCard = $("kpiIdoymaCard");
+        kpiIdoymaCard.className = "kpi-card " + (c.idoymaP_kA >= c.ik ? "status-ok" : "status-fail");
+
+        // 3. KPI: Eal & Vk
+        $("kpiEalVal").textContent = `${fmt(c.eal, 1)} V`;
+        $("kpiVkSub").textContent = `Tahmini Vk ≈ ${fmt(c.vk, 1)} V (0.85 × Eal)`;
+
+        // 4. KPI: Toplam Gerçek Yük
+        const pctSn = (c.sactual / c.sn) * 100;
+        $("kpiBurdenVal").textContent = `${fmt(c.sactual, 2)} VA`;
+        $("kpiBurdenSub").textContent = `${fmt(c.ractual, 3)} Ω (%${fmt(pctSn, 1)} Sn)`;
+        const kpiBurdenCard = $("kpiBurdenCard");
+        kpiBurdenCard.className = "kpi-card " + (pctSn > 100 ? "status-fail" : pctSn > 80 ? "status-warn" : "status-ok");
+
+        // 5 A vs 1 A Karşılaştırma Bandı
+        const banner = $("banner5vs1");
+        if (c.isn === 5) {
+          banner.style.display = "flex";
+          const scable1A = c.scable / 25;
+          $("banner5vs1Text").innerHTML = `<strong>5 A vs 1 A Sekonder Notu:</strong> Mevcut <strong>${c.dist} m / ${c.area} mm²</strong> kabloda 5 A sekonder kablo yükü <span class="mono"><strong>${fmt(c.scable, 2)} VA</strong></span>'dır. Aynı kablo ile <strong>1 A</strong> akım trafosu seçilseydi kablo yükü 25 kat düşerek yalnızca <span class="mono"><strong>${fmt(scable1A, 3)} VA</strong></span> olurdu.`;
+        } else {
+          banner.style.display = "flex";
+          const scable5A = c.scable * 25;
+          $("banner5vs1Text").innerHTML = `<strong>1 A Sekonder Avantajı Aktif:</strong> Mevcut <strong>${c.dist} m / ${c.area} mm²</strong> kabloda 1 A sekonder kablo yükü yalnızca <span class="mono"><strong>${fmt(c.scable, 3)} VA</strong></span>'dır. Aynı kablo 5 A sistemde kullanılsaydı <span class="mono"><strong>${fmt(scable5A, 2)} VA</strong></span> yük oluştururdu.`;
+        }
+
+        // Kısa Devre & Doyma Durum Kartı
+        const sfBadge = $("badgeSafetyFactor");
+        sfBadge.textContent = `Güvenlik Katsayısı: ${fmt(c.safetyFactor, 2)}×`;
+        sfBadge.className = "badge mono " + (c.safetyFactor >= 1.2 ? "badge-emerald" : c.safetyFactor >= 1.0 ? "badge-amber" : "badge-rose");
+
+        // Kararlı Hal (Simetrik AC)
+        const boxSteady = $("boxSteady");
+        const badgeSteady = $("badgeSteady");
+        const descSteady = $("descSteady");
+        if (c.idoymaP_kA >= c.ik) {
+          boxSteady.className = "status-box ok";
+          badgeSteady.className = "badge badge-emerald";
+          badgeSteady.textContent = "DOYMA YOK (GÜVENLİ)";
+          descSteady.innerHTML = `Doyma akımı (<span class="mono"><strong>${fmt(c.idoymaP_kA, 2)} kA</strong></span>), maksimum kısa devre akımından (<span class="mono"><strong>${fmt(c.ik, 1)} kA</strong></span>) büyük. Gerekli EMK: <span class="mono">${fmt(c.ereqSS, 1)} V</span> &le; E<sub>al</sub> (<span class="mono">${fmt(c.eal, 1)} V</span>).`;
+        } else {
+          boxSteady.className = "status-box fail";
+          badgeSteady.className = "badge badge-rose";
+          badgeSteady.textContent = "DOYMA RİSKİ";
+          descSteady.innerHTML = `Doyma akımı (<span class="mono"><strong>${fmt(c.idoymaP_kA, 2)} kA</strong></span>), kısa devre akımının (<span class="mono"><strong>${fmt(c.ik, 1)} kA</strong></span>) altında kalıyor! Gerekli EMK (<span class="mono">${fmt(c.ereqSS, 1)} V</span>) > E<sub>al</sub> (<span class="mono">${fmt(c.eal, 1)} V</span>). Kesit artırımı, 1 A sekonder veya 5P20 önerilir.`;
+        }
+
+        // Geçici Hal (Asimetrik DC Bileşen)
+        const boxTr = $("boxTransient");
+        const badgeTr = $("badgeTransient");
+        const descTr = $("descTransient");
+        if (c.eal >= c.ereqTR) {
+          boxTr.className = "status-box ok";
+          badgeTr.className = "badge badge-emerald";
+          badgeTr.textContent = "TAM ASİMETRİDE GÜVENLİ";
+          descTr.innerHTML = `X/R=${c.xr} için tam asimetrik gerekli EMK (<span class="mono"><strong>${fmt(c.ereqTR, 1)} V</strong></span>) &le; E<sub>al</sub> (<span class="mono"><strong>${fmt(c.eal, 1)} V</strong></span>). Geçici DC bileşende dahi doymaya girmez.`;
+        } else if (c.idoymaP_kA >= c.ik) {
+          boxTr.className = "status-box warn";
+          badgeTr.className = "badge badge-amber";
+          badgeTr.textContent = "GEÇİCİ DOYMA OLASILIĞI";
+          descTr.innerHTML = `Kararlı hal güvenli ancak X/R=${c.xr} tam asimetrik EMK (<span class="mono"><strong>${fmt(c.ereqTR, 1)} V</strong></span>) > E<sub>al</sub> (<span class="mono">${fmt(c.eal, 1)} V</span>). Standart 50/51 için genellikle kabul edilir; hızlı 87/21 rölelerde 5P20/PX/TPY değerlendirin.`;
+        } else {
+          boxTr.className = "status-box fail";
+          badgeTr.className = "badge badge-rose";
+          badgeTr.textContent = "AĞIR DOYMA RİSKİ";
+          descTr.innerHTML = `Hem kararlı halde hem de X/R=${c.xr} DC bileşenli geçici halde (<span class="mono"><strong>${fmt(c.ereqTR, 1)} V</strong></span>) çekirdek ilk çevrimde ağır doymaya girer.`;
+        }
+
+        // Grafikleri ve Tabloyu Güncelle
+        renderDistanceChart(c);
+        renderBurdenBar(c);
+        renderWaveform(c);
+        renderFormulaTable(c);
+      }
+
+      // ========================================================================
+      // GRAFİK 1: KABLO MESAFESİNE GÖRE DOYMA AKIMI EĞRİSİ (İNTERAKTİF SVG)
+      // ========================================================================
+      function renderDistanceChart(c) {
+        const svg = $("distChartSvg");
+        const w = 760, h = 270;
+        const padL = 56, padR = 24, padT = 22, padB = 38;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const maxDist = Math.max(200, Math.ceil((c.dist * 1.4) / 50) * 50);
+        const steps = 60;
+        const pts = [];
+        let maxY = Math.max(c.ik * 1.25, 5);
+
+        for (let i = 0; i <= steps; i++) {
+          const d = (maxDist * i) / steps;
+          const sim = compute({ ...state, dist: d });
+          pts.push({ d, idoyma: sim.idoymaP_kA, alfEff: sim.alfEff });
+          if (sim.idoymaP_kA > maxY) maxY = sim.idoymaP_kA;
+        }
+        maxY = Math.ceil(maxY * 1.12);
+
+        chartMeta = { maxDist, padL, padR, padT, padB, w, h, maxY, plotW, plotH };
+
+        const xOf = (d) => padL + (d / maxDist) * plotW;
+        const yOf = (val) => padT + plotH - (Math.min(val, maxY) / maxY) * plotH;
+
+        let pathD = "";
+        let areaD = "";
+        pts.forEach((p, idx) => {
+          const x = xOf(p.d);
+          const y = yOf(p.idoyma);
+          pathD += (idx === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+          areaD += (idx === 0 ? `M ${x} ${padT + plotH} L ${x} ${y}` : ` L ${x} ${y}`);
+        });
+        areaD += ` L ${xOf(maxDist)} ${padT + plotH} Z`;
+
+        // Yatay ızgara çizgileri
+        let gridHtml = "";
+        const yTicks = 5;
+        for (let i = 0; i <= yTicks; i++) {
+          const val = (maxY * i) / yTicks;
+          const y = yOf(val);
+          gridHtml += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="3,4" stroke-width="1" />`;
+          gridHtml += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="11" class="mono">${fmt(val, 1)}</text>`;
+        }
+
+        // Dikey ızgara çizgileri
+        const xTicks = 5;
+        for (let i = 0; i <= xTicks; i++) {
+          const dVal = (maxDist * i) / xTicks;
+          const x = xOf(dVal);
+          gridHtml += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="var(--border)" stroke-dasharray="3,4" stroke-width="1" />`;
+          gridHtml += `<text x="${x}" y="${h - 14}" text-anchor="middle" fill="var(--text-muted)" font-size="11" class="mono">${Math.round(dVal)} m</text>`;
+        }
+
+        // Ik_max yatay çizgisi
+        const yIk = yOf(c.ik);
+        const curX = xOf(c.dist);
+        const curY = yOf(c.idoymaP_kA);
+        const dotColor = c.idoymaP_kA >= c.ik ? "var(--accent-emerald)" : "var(--accent-rose)";
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--accent-cyan)" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="var(--accent-cyan)" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          ${gridHtml}
+          <!-- Eksen Etiketleri -->
+          <text x="14" y="${padT + plotH / 2}" transform="rotate(-90 14 ${padT + plotH / 2})" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">Doyma Akımı (kA)</text>
+          <text x="${padL + plotW / 2}" y="${h - 1}" text-anchor="middle" fill="var(--text-muted)" font-size="11" font-weight="600">Kablo Mesafesi L (m, tek yön)</text>
+
+          <!-- Alan ve Eğri -->
+          <path d="${areaD}" fill="url(#curveGrad)" />
+          <path d="${pathD}" fill="none" stroke="var(--accent-cyan)" stroke-width="2.6" stroke-linejoin="round" />
+
+          <!-- Ik,max Sınır Çizgisi -->
+          <line x1="${padL}" y1="${yIk}" x2="${w - padR}" y2="${yIk}" stroke="var(--accent-rose)" stroke-width="1.8" stroke-dasharray="6,4" />
+          <rect x="${w - padR - 118}" y="${Math.max(padT + 2, yIk - 20)}" width="114" height="17" rx="4" fill="var(--bg-panel)" stroke="var(--accent-rose)" stroke-width="1" />
+          <text x="${w - padR - 61}" y="${Math.max(padT + 14, yIk - 8)}" text-anchor="middle" fill="var(--accent-rose)" font-size="10.5" font-weight="700" class="mono">Ik,max = ${fmt(c.ik, 1)} kA</text>
+
+          <!-- Mevcut Çalışma Noktası -->
+          <line x1="${curX}" y1="${curY}" x2="${curX}" y2="${padT + plotH}" stroke="${dotColor}" stroke-width="1.2" stroke-dasharray="3,3" />
+          <circle cx="${curX}" cy="${curY}" r="7" fill="${dotColor}" fill-opacity="0.25" />
+          <circle cx="${curX}" cy="${curY}" r="4.5" fill="${dotColor}" stroke="var(--bg-panel)" stroke-width="2" />
+
+          <!-- Hover İmleç Çizgisi -->
+          <line id="hoverLine" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="2,2" opacity="0" />
+          <circle id="hoverDot" cx="0" cy="0" r="4" fill="var(--accent-cyan)" opacity="0" />
+        `;
+      }
+
+      // Grafik 1 İnteraksiyonu (Mouse Hover & Click ile Mesafe Güncelleme)
+      (function initDistChartEvents() {
+        const svg = $("distChartSvg");
+        const tooltip = $("distTooltip");
+
+        function getDistFromEvent(e) {
+          const rect = svg.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          const relX = ((clientX - rect.left) / rect.width) * chartMeta.w;
+          const clampedX = Math.max(chartMeta.padL, Math.min(chartMeta.w - chartMeta.padR, relX));
+          const ratio = (clampedX - chartMeta.padL) / chartMeta.plotW;
+          return {
+            dist: Math.max(1, Math.round(ratio * chartMeta.maxDist)),
+            svgX: clampedX,
+            pxX: clientX - rect.left
+          };
+        }
+
+        svg.addEventListener("mousemove", (e) => {
+          const info = getDistFromEvent(e);
+          const sim = compute({ ...state, dist: info.dist });
+          const svgY = chartMeta.padT + chartMeta.plotH - (Math.min(sim.idoymaP_kA, chartMeta.maxY) / chartMeta.maxY) * chartMeta.plotH;
+
+          const hl = $("hoverLine");
+          const hd = $("hoverDot");
+          if (hl && hd) {
+            hl.setAttribute("x1", info.svgX);
+            hl.setAttribute("x2", info.svgX);
+            hl.setAttribute("opacity", "1");
+            hd.setAttribute("cx", info.svgX);
+            hd.setAttribute("cy", svgY);
+            hd.setAttribute("opacity", "1");
+          }
+
+          tooltip.style.opacity = "1";
+          const containerW = svg.getBoundingClientRect().width;
+          const leftPos = info.pxX > containerW * 0.65 ? info.pxX - 180 : info.pxX + 14;
+          tooltip.style.left = `${Math.max(8, leftPos)}px`;
+          tooltip.style.top = `14px`;
+          tooltip.innerHTML = `
+            <div style="font-weight:700;margin-bottom:4px;color:var(--accent-cyan);">Mesafe: ${info.dist} m</div>
+            <div class="mono">I<sub>doyma</sub>: <strong>${fmt(sim.idoymaP_kA, 2)} kA</strong></div>
+            <div class="mono">ALF': <strong>${fmt(sim.alfEff, 2)}</strong></div>
+            <div class="mono">S<sub>kablo</sub>: ${fmt(sim.scable, 2)} VA</div>
+          `;
+        });
+
+        svg.addEventListener("mouseleave", () => {
+          tooltip.style.opacity = "0";
+          const hl = $("hoverLine");
+          const hd = $("hoverDot");
+          if (hl) hl.setAttribute("opacity", "0");
+          if (hd) hd.setAttribute("opacity", "0");
+        });
+
+        svg.addEventListener("click", (e) => {
+          const info = getDistFromEvent(e);
+          state.dist = info.dist;
+          els.inputDist.value = info.dist;
+          els.rangeDist.value = Math.min(500, info.dist);
+          clearPresetActive();
+          updateUI();
+        });
+      })();
+
+      // ========================================================================
+      // GRAFİK 2: SEKONDER YÜK DAĞILIMI (YATAY YIĞILMIŞ ÇUBUK)
+      // ========================================================================
+      function renderBurdenBar(c) {
+        const total = c.sct + c.scable + c.srelay + c.scontact;
+        const nominalTotal = c.sn + c.sct;
+        const scaleMax = Math.max(total, nominalTotal) * 1.12;
+
+        $("badgeTotalVa").textContent = `Toplam: ${fmt(total, 2)} VA`;
+
+        const segs = [
+          { label: "İç Direnç (Sct)", val: c.sct, color: "#8b5cf6" },
+          { label: "Kablo (Skablo)", val: c.scable, color: "#06b6d4" },
+          { label: "Röle (Sröle)", val: c.srelay, color: "#10b981" },
+          { label: "Kontak (Skontak)", val: c.scontact, color: "#f59e0b" }
+        ];
+
+        const track = $("burdenTrack");
+        track.innerHTML = segs.map((s) => {
+          const pct = scaleMax > 0 ? (s.val / scaleMax) * 100 : 0;
+          return `<div class="burden-seg" style="width:${pct}%;background:${s.color};" title="${s.label}: ${fmt(s.val, 2)} VA">${pct > 10 ? fmt(s.val, 1) : ""}</div>`;
+        }).join("");
+
+        // Nominal Sn + Sct sınırı çizgisi
+        const markerPct = scaleMax > 0 ? Math.min(98, (nominalTotal / scaleMax) * 100) : 50;
+        $("snMarker").style.left = `${markerPct}%`;
+        $("snMarkerLabel").textContent = `Sn+Sct (${fmt(nominalTotal, 1)} VA)`;
+
+        // Lejant
+        const legend = $("burdenLegend");
+        legend.innerHTML = segs.map((s) => {
+          const share = total > 0 ? (s.val / total) * 100 : 0;
+          return `
+            <div class="legend-item">
+              <div class="legend-left">
+                <span class="legend-dot" style="background:${s.color};"></span>
+                <span>${s.label}</span>
+              </div>
+              <span class="mono"><strong>${fmt(s.val, 2)} VA</strong> (${fmt(share, 0)}%)</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // ========================================================================
+      // GRAFİK 3: SEKONDER AKIM DALGA ŞEKLİ ÖNİZLEMESİ (OSİLOSKOP SVG)
+      // ========================================================================
+      function renderWaveform(c) {
+        const svg = $("waveChartSvg");
+        const w = 400, h = 175;
+        const midY = h / 2;
+        const amp = 62;
+        const saturated = c.ik > c.idoymaP_kA;
+        const ratio = c.idoymaP_kA / c.ik; // < 1 ise doyma var
+
+        let idealPath = "";
+        let actualPath = "";
+        const N = 180;
+
+        for (let i = 0; i <= N; i++) {
+          const t = (i / N) * 2 * Math.PI * 2; // 2 tam periyot
+          const x = 16 + (i / N) * (w - 32);
+          const sinVal = Math.sin(t);
+          const yIdeal = midY - sinVal * amp;
+          idealPath += (i === 0 ? `M ${x} ${yIdeal}` : ` L ${x} ${yIdeal}`);
+
+          let yAct = yIdeal;
+          if (saturated) {
+            // Çekirdek doyma simülasyonu: akı eşiği aşıldıktan sonra sekonder akım hızla çöker
+            const phase = t % Math.PI;
+            const satAngle = Math.max(0.35, Math.min(Math.PI * 0.85, ratio * Math.PI * 0.88));
+            let distVal = sinVal;
+            if (phase > satAngle) {
+              const decay = Math.exp(-(phase - satAngle) * 5.5);
+              distVal = sinVal * decay * 0.35;
+            }
+            yAct = midY - distVal * amp;
+          }
+          actualPath += (i === 0 ? `M ${x} ${yAct}` : ` L ${x} ${yAct}`);
+        }
+
+        const badge = $("badgeWave");
+        const caption = $("waveCaption");
+        const waveColor = saturated ? "var(--accent-rose)" : "var(--accent-emerald)";
+
+        if (saturated) {
+          badge.className = "badge badge-rose";
+          badge.textContent = "DOYMUŞ / BOZULMUŞ";
+          caption.textContent = `Ik,max (${fmt(c.ik, 1)} kA) > Idoyma (${fmt(c.idoymaP_kA, 2)} kA): Çekirdek doyduğu için sekonder akım her yarım periyotta çökerek RMS ölçüm hatasına yol açar.`;
+        } else {
+          badge.className = "badge badge-emerald";
+          badge.textContent = "TEMİZ SİNÜS";
+          caption.textContent = `Ik,max (${fmt(c.ik, 1)} kA) ≤ Idoyma (${fmt(c.idoymaP_kA, 2)} kA): Sekonder akım, primer arıza akımını doğrusal ve bozulmasız şekilde röleye aktarır.`;
+        }
+
+        svg.innerHTML = `
+          <rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="var(--bg-input)" stroke="var(--border)" />
+          <line x1="16" y1="${midY}" x2="${w - 16}" y2="${midY}" stroke="var(--border-strong)" stroke-dasharray="4,4" />
+          <line x1="${w / 2}" y1="12" x2="${w / 2}" y2="${h - 12}" stroke="var(--border)" stroke-dasharray="3,4" />
+          ${saturated ? `<path d="${idealPath}" fill="none" stroke="var(--text-dim)" stroke-width="1.4" stroke-dasharray="4,3" />` : ""}
+          <path d="${actualPath}" fill="none" stroke="${waveColor}" stroke-width="2.5" stroke-linejoin="round" />
+          <text x="22" y="22" fill="var(--text-muted)" font-size="10" class="mono">Sekonder i(t) [2 Periyot]</text>
+          ${saturated ? `<text x="${w - 22}" y="22" text-anchor="end" fill="var(--text-dim)" font-size="10" class="mono">--- İdeal Sinüs</text>` : ""}
+        `;
+      }
+
+      // ========================================================================
+      // ADIM ADIM FORMÜL DÖKÜMÜ TABLOSU
+      // ========================================================================
+      function renderFormulaTable(c) {
+        const rows = [
+          ["Dönüştürme Oranı (Kn)", "Ipn / Isn", `${c.ipn} / ${c.isn}`, `${fmt(c.kn, 0)}`],
+          ["Nominal Yük Direnci (Rbn)", "Sn / Isn²", `${c.sn} / ${c.isn}²`, `${fmt(c.rbn, 3)} Ω`],
+          ["İç Sargı Yükü (Sct)", "Isn² × Rct", `${c.isn}² × ${fmt(c.rct, 2)}`, `${fmt(c.sct, 2)} VA`],
+          ["Kablo Direnci (Rkablo)", "k × ρ × L / A", `${c.loop} × ${c.rho} × ${c.dist} / ${c.area}`, `${fmt(c.rcable, 4)} Ω`],
+          ["Kablo Yükü (Skablo)", "Isn² × Rkablo", `${c.isn}² × ${fmt(c.rcable, 4)}`, `${fmt(c.scable, 2)} VA`],
+          ["Toplam Gerçek Yük (Sgerçek)", "Skablo + Sröle + Skontak", `${fmt(c.scable, 2)} + ${fmt(c.srelay, 2)} + ${fmt(c.scontact, 2)}`, `${fmt(c.sactual, 2)} VA (${fmt(c.ractual, 3)} Ω)`],
+          ["Efektif ALF (ALF')", "ALF × (Sn + Sct) / (Sgerçek + Sct)", `${c.alf} × (${c.sn} + ${fmt(c.sct, 2)}) / (${fmt(c.sactual, 2)} + ${fmt(c.sct, 2)})`, `${fmt(c.alfEff, 2)}`],
+          ["Doyma Akımı (Idoyma,p)", "ALF' × Ipn", `${fmt(c.alfEff, 2)} × ${c.ipn}`, `${fmt(c.idoymaP_kA, 2)} kA`],
+          ["Doğruluk Sınırı EMK (Eal)", "ALF × Isn × (Rbn + Rct)", `${c.alf} × ${c.isn} × (${fmt(c.rbn, 3)} + ${fmt(c.rct, 2)})`, `${fmt(c.eal, 1)} V`],
+          ["Tahmini Diz Noktası (Vk)", "≈ 0.85 × Eal", `0.85 × ${fmt(c.eal, 1)}`, `${fmt(c.vk, 1)} V`],
+          ["Gerekli EMK (Kararlı Hal)", "(Ik / Kn) × (Rgerçek + Rct)", `${fmt(c.ikSec, 1)} × (${fmt(c.ractual, 3)} + ${fmt(c.rct, 2)})`, `${fmt(c.ereqSS, 1)} V`],
+          ["Gerekli EMK (Geçici DC)", "Ereq,ss × (1 + X/R)", `${fmt(c.ereqSS, 1)} × (1 + ${c.xr})`, `${fmt(c.ereqTR, 1)} V`]
+        ];
+
+        $("formulaTableBody").innerHTML = rows.map((r) => `
+          <tr>
+            <td><strong>${r[0]}</strong></td>
+            <td class="mono" style="color:var(--accent-cyan);">${r[1]}</td>
+            <td class="mono" style="color:var(--text-muted);">${r[2]}</td>
+            <td class="mono"><strong>${r[3]}</strong></td>
+          </tr>
+        `).join("");
+      }
+
+      // ========================================================================
+      // GİRİŞ SENKRONİZASYONU & OLAY DİNLEYİCİLERİ
+      // ========================================================================
+      function syncInputsFromState() {
+        els.inputIpn.value = state.ipn;
+        els.selectClass.value = state.cls;
+        els.inputAlf.value = state.alf;
+        els.inputSn.value = state.sn;
+        els.rangeSn.value = Math.min(60, state.sn);
+        els.inputRct.value = state.rct;
+        els.rangeRct.value = Math.min(10, state.rct);
+        els.inputDist.value = state.dist;
+        els.rangeDist.value = Math.min(500, state.dist);
+        els.selectRho.value = String(state.rho);
+        els.inputSrelay.value = state.srelay;
+        els.inputRcontact.value = state.rcontact;
+        els.inputIk.value = state.ik;
+        els.rangeIk.value = Math.min(50, state.ik);
+        els.inputXR.value = state.xr;
+        els.rangeXR.value = Math.min(30, state.xr);
+
+        // Pill active durumları
+        setActivePill(els.ipnPills, state.ipn);
+        setActivePill(els.isnSelector, state.isn);
+        setActivePill(els.snPills, state.sn);
+        setActivePill(els.areaPills, state.area);
+        setActivePill(els.loopSelector, state.loop);
+      }
+
+      function setActivePill(container, val) {
+        container.querySelectorAll("button").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.val) === Number(val));
+        });
+      }
+
+      function clearPresetActive() {
+        els.presetsContainer.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+      }
+
+      // Hazır Şablon Tıklamaları
+      els.presetsContainer.addEventListener("click", (e) => {
+        const btn = e.target.closest(".preset-btn");
+        if (!btn) return;
+        const key = btn.dataset.preset;
+        if (PRESETS[key]) {
+          state = { ...PRESETS[key] };
+          clearPresetActive();
+          btn.classList.add("active");
+          syncInputsFromState();
+          updateUI();
+        }
+      });
+
+      // Sayısal & Slider bağlama yardımcısı
+      function bindNumAndRange(numEl, rangeEl, key, pillContainer = null) {
+        numEl.addEventListener("input", () => {
+          state[key] = parseFloat(numEl.value) || 0;
+          if (rangeEl) rangeEl.value = state[key];
+          if (pillContainer) setActivePill(pillContainer, state[key]);
+          clearPresetActive();
+          updateUI();
+        });
+        if (rangeEl) {
+          rangeEl.addEventListener("input", () => {
+            state[key] = parseFloat(rangeEl.value) || 0;
+            numEl.value = state[key];
+            if (pillContainer) setActivePill(pillContainer, state[key]);
+            clearPresetActive();
+            updateUI();
+          });
+        }
+      }
+
+      bindNumAndRange(els.inputIpn, null, "ipn", els.ipnPills);
+      bindNumAndRange(els.inputSn, els.rangeSn, "sn", els.snPills);
+      bindNumAndRange(els.inputRct, els.rangeRct, "rct");
+      bindNumAndRange(els.inputDist, els.rangeDist, "dist");
+      bindNumAndRange(els.inputSrelay, null, "srelay");
+      bindNumAndRange(els.inputRcontact, null, "rcontact");
+      bindNumAndRange(els.inputIk, els.rangeIk, "ik");
+      bindNumAndRange(els.inputXR, els.rangeXR, "xr");
+
+      // Pill Grup Dinleyicileri
+      els.ipnPills.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        state.ipn = Number(btn.dataset.val);
+        els.inputIpn.value = state.ipn;
+        setActivePill(els.ipnPills, state.ipn);
+        clearPresetActive();
+        updateUI();
+      });
+
+      els.isnSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const newIsn = Number(btn.dataset.val);
+        if (newIsn !== state.isn) {
+          // 5A <-> 1A geçişinde tipik Rct ölçeklemesi (yaklaşık 25x fark)
+          state.rct = newIsn === 1
+            ? Math.min(25, Number((state.rct * 20).toFixed(2)))
+            : Math.max(0.05, Number((state.rct / 20).toFixed(2)));
+          state.isn = newIsn;
+          syncInputsFromState();
+          clearPresetActive();
+          updateUI();
+        }
+      });
+
+      els.selectClass.addEventListener("change", () => {
+        const val = els.selectClass.value;
+        state.cls = val;
+        const map = { "5P10": 10, "5P20": 20, "10P10": 10, "10P20": 20, "5P30": 30 };
+        if (map[val]) {
+          state.alf = map[val];
+          els.inputAlf.value = state.alf;
+        }
+        clearPresetActive();
+        updateUI();
+      });
+
+      els.inputAlf.addEventListener("input", () => {
+        state.alf = parseFloat(els.inputAlf.value) || 1;
+        els.selectClass.value = "CUSTOM";
+        state.cls = "CUSTOM";
+        clearPresetActive();
+        updateUI();
+      });
+
+      els.snPills.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        state.sn = Number(btn.dataset.val);
+        els.inputSn.value = state.sn;
+        els.rangeSn.value = Math.min(60, state.sn);
+        setActivePill(els.snPills, state.sn);
+        clearPresetActive();
+        updateUI();
+      });
+
+      els.areaPills.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        state.area = Number(btn.dataset.val);
+        setActivePill(els.areaPills, state.area);
+        clearPresetActive();
+        updateUI();
+      });
+
+      els.loopSelector.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        state.loop = Number(btn.dataset.val);
+        setActivePill(els.loopSelector, state.loop);
+        clearPresetActive();
+        updateUI();
+      });
+
+      els.selectRho.addEventListener("change", () => {
+        state.rho = parseFloat(els.selectRho.value);
+        clearPresetActive();
+        updateUI();
+      });
+
+      // Sıfırla Butonu
+      els.btnReset.addEventListener("click", () => {
+        state = { ...PRESETS.p600_5 };
+        clearPresetActive();
+        els.presetsContainer.querySelector('[data-preset="p600_5"]').classList.add("active");
+        syncInputsFromState();
+        updateUI();
+        showToast("Varsayılan 600/5 A (5P10) değerlerine sıfırlandı.");
+      });
+
+      // Tema Değiştirici
+      els.btnTheme.addEventListener("click", () => {
+        const html = document.documentElement;
+        const isDark = html.getAttribute("data-theme") === "dark";
+        html.setAttribute("data-theme", isDark ? "light" : "dark");
+        els.themeIcon.textContent = isDark ? "🌙" : "☀️";
+        els.themeLabel.textContent = isDark ? "Koyu Tema" : "Açık Tema";
+      });
+
+      // Hesaplama Özetini Panoya Kopyala (iFrame uyumlu execCommand)
+      els.btnCopyReport.addEventListener("click", () => {
+        const c = lastCalc;
+        if (!c) return;
+        const report = [
+          "=== AKIM TRAFOSU KORUMA ÇEKİRDEĞİ HESAP ÖZETİ (IEC 61869-2) ===",
+          `Etiket: ${c.ipn}/${c.isn} A | ${c.sn} VA | ${state.cls === "CUSTOM" ? "ALF=" + c.alf : state.cls} | Rct = ${fmt(c.rct, 2)} Ω`,
+          `Kablo : ${c.area} mm² | L = ${c.dist} m (${c.loop}×L) | Rkablo = ${fmt(c.rcable, 3)} Ω (${fmt(c.scable, 2)} VA)`,
+          `Yükler: Sgerçek = ${fmt(c.sactual, 2)} VA (${fmt(c.ractual, 3)} Ω) | Sct = ${fmt(c.sct, 2)} VA`,
+          "---------------------------------------------------------------",
+          `Efektif ALF (ALF')       : ${fmt(c.alfEff, 2)}`,
+          `Doyma Akımı (Idoyma,p)   : ${fmt(c.idoymaP_kA, 2)} kA (Sekonder: ${fmt(c.idoymaS_A, 1)} A)`,
+          `Doğruluk Sınırı EMK (Eal): ${fmt(c.eal, 1)} V`,
+          `Tahmini Diz Noktası (Vk) : ~${fmt(c.vk, 1)} V`,
+          "---------------------------------------------------------------",
+          `Kısa Devre Kontrolü (Ik,max = ${fmt(c.ik, 1)} kA, X/R = ${c.xr}):`,
+          `  - Kararlı Hal (AC) : ${c.idoymaP_kA >= c.ik ? "UYGUN (Doyma Yok)" : "UYGUN DEĞİL (Doyma Riski)"} [Güvenlik: ${fmt(c.safetyFactor, 2)}×]`,
+          `  - Geçici Hal (DC)  : Gerekli EMK = ${fmt(c.ereqTR, 1)} V vs Eal = ${fmt(c.eal, 1)} V`
+        ].join("\n");
+
+        const ta = document.createElement("textarea");
+        ta.value = report;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("Hesaplama özeti panoya kopyalandı!");
+        } catch (err) {
+          showToast("Kopyalama sırasında bir hata oluştu.");
+        }
+        document.body.removeChild(ta);
+      });
+
+      // İlk yükleme
+      syncInputsFromState();
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
