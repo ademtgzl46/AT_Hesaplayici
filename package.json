@@ -1,0 +1,10 @@
+{
+  "name": "at-hesaplayici",
+  "version": "2.0.0",
+  "private": true,
+  "description": "IEC 61869-2 Akım Trafosu (AT) Koruma, PX/PR/TPY ve Ölçü Çekirdeği Hesaplayıcısı",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "license": "MIT"
+}

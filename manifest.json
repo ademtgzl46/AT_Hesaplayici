@@ -1,0 +1,20 @@
+{
+  "name": "AT Hesaplayıcı — IEC 61869-2",
+  "short_name": "AT Hesaplayıcı",
+  "description": "IEC 61869-2 Akım Trafosu Koruma (5P/10P), PX/PR/TPY ve Ölçü (FS) çekirdeği mühendislik hesaplayıcısı.",
+  "lang": "tr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
